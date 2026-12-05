@@ -18,66 +18,39 @@ while(<DATA>) {
 		# then match [0..l-1] to [l,2l-1], [2l,3l-1], [3l,...]
 		# if you get to the end, this is the minimum needed otherwise, it's a longer pattern
 		# generate a pattern of length l
-		HUH: foreach my $p (generate_patterns($l, '')) {
-			my @pattern = split //, $p;
 
-			INNER: foreach my $i (0..(int($#barcode / $l)-1)) {
-				my @matching_block = @barcode[($l*$i)..($l*($i+1)-1)];
-				#say "\t\tblock match: @matching_block";
-				my $is_a_match = match_block(\@pattern, \@matching_block);
-				# if block doesn't match pattern, move to next in outer block
-				next HUH if !$is_a_match;
-				# if it does match, go to next inner block
-			}
-			# We might have a remainder...
-			my @matching_block = @barcode[($l*(int($#barcode/$l)))..$#barcode];
-			#say "\t\tremainder block match: @matching_block";
-			my $is_a_match = match_block(\@pattern, \@matching_block);
-			if($is_a_match) {
-				#say "we completely matched @pattern to the blocks";
-				say "\tPattern of length $l works out!";
-				$total += $l;
-				last OUTER;
+		
+		# Maak stukjes van grootte 'l'
+		my @barcode_pieces = ();
+		foreach my $i (0..(int($#barcode / $l)-1)) {
+			my @matching_block = @barcode[($l*$i)..($l*($i+1)-1)];
+			say "\tblock: @matching_block";
+			push @barcode_pieces, \@matching_block;
+		}
+		my @matching_block = @barcode[($l*(int($#barcode/$l)))..$#barcode];
+		say "\tblock remainder: @matching_block";
+		push @barcode_pieces, \@matching_block;
+
+		# Check in al je stukjes of ze dezelfde waarde hebben (of '?')
+		# Indien niet, dan is het niet de goede pattern
+		HAH: foreach my $i (0..($l-1)) {
+			my $val;
+			foreach my $b (@barcode_pieces) {
+				if(!defined($val) && scalar(@$b) > $i && $b->[$i] ne '?') {
+					$val = $b->[$i];
+				} elsif(defined($val) && scalar(@$b) > $i && $b->[$i] ne '?' && $val ne $b->[$i]) {
+					next OUTER;
+				}
 			}
 		}
+
+		#say "we completely matched @pattern to the blocks";
+		say "\tPattern of length $l works out!";
+		$total += $l;
+		last OUTER;
 	}
 }
 say "Solution: $total";
-
-sub generate_patterns {
-	my $l = shift;
-	my $prefix = shift;
-	return () if length($prefix) == $l;
-
-	my @p = ();
-	foreach(qw/r o y g b v/) {
-		my $s = $prefix . $_;
-		if(length($s) == $l) {
-			push @p, $s
-		} else {
-			push @p, generate_patterns($l, $s);
-		}
-	}
-	#say "Generated patterns for length $l: @p" if $prefix eq '';
-	return @p;
-}
-
-sub match_block {
-	my ($p, $b) = @_;
-	my @pattern = @$p;
-	my @block = @$b;
-	foreach my $i (0..$#block) { # only need to go as far as the block is long
-		if($pattern[$i] ne '?') {
-			if($block[$i] ne '?') {
-				if($pattern[$i] ne $block[$i]) {
-					return 0;
-				}
-			} # the block has a ? so it's OK, it can be whatever the pattern has
-		} # else it's a ? so anything in the block is OK
-	}
-
-	return 1;
-}
 
 __DATA__
 ????
