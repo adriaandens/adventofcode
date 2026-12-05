@@ -7,67 +7,60 @@ while(<DATA>) {
 	say $_;
 	my %unique_letters = ();
 	map { $unique_letters{$_} = 1 } grep { $_ ne '?' } @barcode;
-
-	# So we have a string that can be repeated (maybe)
-	# Worst case is if everything is unique then it's the length of the string.
-	my $max = scalar(@barcode);
-	#say "\twithout a repeat it is $max";
-	# best case is all asterisk or all the same letter (or one letter and all asterisk)
-	# it can never be shorter than the amount of unique letters
-	my $min = keys(%unique_letters);
-	#say "\tcan never be less than $min";
-	
-	my $first_char_index; my $first_char;
-	my $last_different_char_index;
-	foreach(0..$#barcode) {
-		next if $barcode[$_] eq '?';
-		if(!$first_char) {
-			$first_char_index = $_;
-			$first_char = $_;
-		} else {
-			if($first_char ne $barcode[$_]) {
-				$last_different_char_index = $_;
-			}
-		}
-	}
-	if($last_different_char_index) {
-		$min = $min < $last_different_char_index - $first_char_index + 1 ? $last_different_char_index - $first_char_index + 1 : $min;
-		#say "min is now: $min";
-	}
-
-	if($min == 0) { # it's all asterisk
-	#	say "\tit is all asterisk so length 1 works out @barcode";
+	if(scalar(keys(%unique_letters)) == 0) { # it's all ????
+		$total += 1;
 		say "\tPattern of length 1 works out!";
-		$total += 1; # so repeat a pattern of length 1
 		next;
 	}
 
-	OUTER: foreach my $l ($min..$max) {
+	OUTER: foreach my $l (1..scalar(@barcode)) {
 		# for a pattern of length l, take the first l chars at a time
 		# then match [0..l-1] to [l,2l-1], [2l,3l-1], [3l,...]
 		# if you get to the end, this is the minimum needed otherwise, it's a longer pattern
-		my @pattern = @barcode[0..($l-1)];
-		#say "\tpattern: @pattern";
+		# generate a pattern of length l
+		HUH: foreach my $p (generate_patterns($l, '')) {
+			my @pattern = split //, $p;
 
-		INNER: foreach my $i (1..(int($max / $l)-1)) {
-			my @matching_block = @barcode[($l*$i)..($l*($i+1)-1)];
-			#say "\t\tblock match: @matching_block";
+			INNER: foreach my $i (0..(int($#barcode / $l)-1)) {
+				my @matching_block = @barcode[($l*$i)..($l*($i+1)-1)];
+				#say "\t\tblock match: @matching_block";
+				my $is_a_match = match_block(\@pattern, \@matching_block);
+				# if block doesn't match pattern, move to next in outer block
+				next HUH if !$is_a_match;
+				# if it does match, go to next inner block
+			}
+			# We might have a remainder...
+			my @matching_block = @barcode[($l*(int($#barcode/$l)))..$#barcode];
+			#say "\t\tremainder block match: @matching_block";
 			my $is_a_match = match_block(\@pattern, \@matching_block);
-			# if block doesn't match pattern, move to next in outer block
-			next OUTER if(!$is_a_match);
-			# if it does match, go to next inner block
+			if($is_a_match) {
+				#say "we completely matched @pattern to the blocks";
+				say "\tPattern of length $l works out!";
+				$total += $l;
+				last OUTER;
+			}
 		}
-		# We might have a remainder...
-		my @matching_block = @barcode[($l*(int($max/$l)))..$#barcode];
-		#say "\t\tremainder block match: @matching_block";
-		my $is_a_match = match_block(\@pattern, \@matching_block);
-		next OUTER if !$is_a_match;
-		say "\tPattern of length $l works out!";
-		$total += $l;
-		last OUTER;
 	}
 }
 say "Solution: $total";
+
+sub generate_patterns {
+	my $l = shift;
+	my $prefix = shift;
+	return () if length($prefix) == $l;
+
+	my @p = ();
+	foreach(qw/r o y g b v/) {
+		my $s = $prefix . $_;
+		if(length($s) == $l) {
+			push @p, $s
+		} else {
+			push @p, generate_patterns($l, $s);
+		}
+	}
+	#say "Generated patterns for length $l: @p" if $prefix eq '';
+	return @p;
+}
 
 sub match_block {
 	my ($p, $b) = @_;
