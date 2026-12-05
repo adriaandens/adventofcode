@@ -5,21 +5,8 @@ while(<DATA>) {
 	chomp;
 	my @barcode = split //, $_;
 	say $_;
-	my %unique_letters = ();
-	map { $unique_letters{$_} = 1 } grep { $_ ne '?' } @barcode;
-	if(scalar(keys(%unique_letters)) == 0) { # it's all ????
-		$total += 1;
-		say "\tPattern of length 1 works out!";
-		next;
-	}
 
 	OUTER: foreach my $l (1..scalar(@barcode)) {
-		# for a pattern of length l, take the first l chars at a time
-		# then match [0..l-1] to [l,2l-1], [2l,3l-1], [3l,...]
-		# if you get to the end, this is the minimum needed otherwise, it's a longer pattern
-		# generate a pattern of length l
-
-		
 		# Maak stukjes van grootte 'l'
 		my @barcode_pieces = ();
 		foreach my $i (0..(int($#barcode / $l)-1)) {
