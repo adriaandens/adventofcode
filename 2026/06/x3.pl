@@ -37,13 +37,9 @@ get_path(@corners);
 
 sub get_path {
 	# bfs: afstand is overal 1 dus geen dijkstra ofzo nodig + met bfs hebben we ook meteen het minimum aantal stappen (tov dfs)
-	my @queue = (); # we beginnen bij s
-	foreach(@_) {
-		push @queue, [$_];
-	}
+	my @queue = map { [$_] } @_;
 	my %found_nodes = ();
-	my @possible_middle_points = ();
-	while(@queue) {
+	TERWIJL: while(@queue) {
 		my $q = shift @queue;
 		say "took @$q from queue";
 		my $last_item = $q->[scalar(@$q)-1];
@@ -53,17 +49,11 @@ sub get_path {
 
 			if(!defined($found_nodes{$n})) { # niemand heeft deze node al gezien
 				$found_nodes{$n}->{$q->[0]} = scalar(@$q) + 1; # afstand tot die node
-				my @a = (); # change to (@$q, $n)?
-				foreach(@$q) { push @a, $_ }
-				push @a, $n;
-				push @queue, \@a; # [@$q,$n] ?
+				push @queue, [@$q, $n];
 			} else { # iemand heeft de node al gezien
 				if(!defined($found_nodes{$n}->{$q->[0]})) { # eerste keer dat wij hem zien!
 					$found_nodes{$n}->{$q->[0]} = scalar(@$q) + 1; # afstand tot die node
-					my @a = (); # change to (@$q, $n)?
-					foreach(@$q) { push @a, $_ }
-					push @a, $n;
-					push @queue, \@a; # [@$q,$n] ?
+					push @queue, [@$q, $n];
 				}
 				my @hoekjes = keys(%{$found_nodes{$n}});
 				if(@hoekjes == 4) {
@@ -74,12 +64,12 @@ sub get_path {
 					$found_nodes{$n}->{$hoekjes[2]} == 
 					$found_nodes{$n}->{$hoekjes[3]}) {
 						say "We hebben een middelpunt: $n";
+						last TERWIJL;
 					}
 				}
 			}
 		}
 	}
-	say "possible middle points: @possible_middle_points";
 }
 
 
